@@ -30,6 +30,15 @@ EXPORT_PATH="$BUILD_DIR/Export"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
+# Pull version from project.yml so the DMG filename tracks the release
+# automatically — one source of truth (CFBundleShortVersionString).
+VERSION=$(awk '/CFBundleShortVersionString:/ {gsub(/"/, "", $2); print $2; exit}' project.yml)
+if [ -z "$VERSION" ]; then
+  echo "error: couldn't parse CFBundleShortVersionString from project.yml" >&2
+  exit 1
+fi
+echo "==> Version: $VERSION"
+
 echo "==> Regenerating Winbake.xcodeproj"
 xcodegen generate
 
@@ -66,7 +75,7 @@ APP_PATH="$EXPORT_PATH/Winbake.app"
 echo "==> Built: $APP_PATH"
 
 echo "==> Building .dmg"
-DMG_PATH="$BUILD_DIR/Winbake.dmg"
+DMG_PATH="$BUILD_DIR/Winbake-$VERSION.dmg"
 rm -f "$DMG_PATH"
 hdiutil create -volname "Winbake" -srcfolder "$APP_PATH" \
   -ov -format UDZO "$DMG_PATH"

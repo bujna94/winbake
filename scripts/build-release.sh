@@ -77,8 +77,28 @@ echo "==> Built: $APP_PATH"
 echo "==> Building .dmg"
 DMG_PATH="$BUILD_DIR/Winbake-$VERSION.dmg"
 rm -f "$DMG_PATH"
-hdiutil create -volname "Winbake" -srcfolder "$APP_PATH" \
-  -ov -format UDZO "$DMG_PATH"
+
+# create-dmg (brew install create-dmg) gives us the classic
+# "drag Winbake into Applications" layout — far more obvious than
+# a plain hdiutil image. Window is sized so both icons sit side by
+# side without cropping on default-resolution displays.
+if ! command -v create-dmg >/dev/null; then
+  echo "error: create-dmg not installed. Run: brew install create-dmg" >&2
+  exit 1
+fi
+
+create-dmg \
+  --volname "Winbake $VERSION" \
+  --window-pos 200 120 \
+  --window-size 540 380 \
+  --icon-size 100 \
+  --icon "Winbake.app" 140 190 \
+  --app-drop-link 400 190 \
+  --no-internet-enable \
+  --hdiutil-quiet \
+  "$DMG_PATH" \
+  "$APP_PATH"
+
 codesign --sign "Developer ID Application" --timestamp "$DMG_PATH" || true
 
 echo "==> Done. Next: run ./scripts/notarize.sh $DMG_PATH"

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- App sandbox is intentionally disabled. Disk enumeration, raw
+	     block writes, and SMAppService daemon registration require
+	     entitlements that the Mac App Store sandbox does not permit.
+	     This app is distributed via Developer ID + notarization only. -->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+
+	<!-- Needed at runtime: the helper writes large binary data the app
+	     provided, and the app enumerates mounts for USB selection. -->
+	<key>com.apple.security.files.user-selected.read-only</key>
+	<true/>
+
+	<!-- Lets the app talk to the helper over XPC. -->
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.winbake.Winbake.Helper</string>
+	</array>
+</dict>
+</plist>

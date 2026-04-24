@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.winbake.Winbake.Helper</string>
+
+	<!-- Path relative to the containing app bundle. SMAppService
+	     resolves this against the registering app at install time. -->
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/WinbakeHelper</string>
+
+	<key>MachServices</key>
+	<dict>
+		<key>com.winbake.Winbake.Helper</key>
+		<true/>
+	</dict>
+
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>com.winbake.Winbake</string>
+	</array>
+
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

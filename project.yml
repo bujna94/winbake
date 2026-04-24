@@ -1,0 +1,151 @@
+# XcodeGen project spec for Winbake.
+# Regenerate Winbake.xcodeproj with:  xcodegen generate
+# Requires: brew install xcodegen
+
+name: Winbake
+
+options:
+  minimumXcodeGenVersion: "2.40.0"
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "13.0"
+  groupSortPosition: top
+  generateEmptyDirectories: true
+
+# Project-wide build settings. Override DEVELOPMENT_TEAM in a local
+# `project.local.yml` or via the command line; XXXXXXXXXX is a placeholder.
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    DEVELOPMENT_TEAM: 334EJ7NNV2
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "Developer ID Application"
+    OTHER_CODE_SIGN_FLAGS: "--timestamp"
+    DEAD_CODE_STRIPPING: YES
+    CLANG_WARN_DOCUMENTATION_COMMENTS: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+      SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+      GCC_OPTIMIZATION_LEVEL: "0"
+      ONLY_ACTIVE_ARCH: YES
+      # Debug uses the real Developer ID cert (not ad-hoc) because
+      # SMAppService won't register an ad-hoc-signed daemon. Signing
+      # costs one keychain access per build — worth it to exercise
+      # the real bake pipeline locally.
+      CODE_SIGN_IDENTITY: "Developer ID Application"
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      GCC_OPTIMIZATION_LEVEL: "s"
+      ONLY_ACTIVE_ARCH: NO
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+
+  Winbake:
+    type: application
+    platform: macOS
+    sources:
+      - path: Winbake
+        excludes:
+          - "Info.plist"
+          - "**/.DS_Store"
+      - path: Shared
+    resources:
+      - path: Winbake/Resources/Assets.xcassets
+      - path: Winbake/Resources/Vendor
+        type: folder
+        optional: true
+    info:
+      path: Winbake/Info.plist
+      properties:
+        CFBundleName: Winbake
+        CFBundleDisplayName: Winbake
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: "Copyright © 2026 Winbake contributors. MIT License."
+        NSPrincipalClass: NSApplication
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHighResolutionCapable: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.winbake.Winbake
+        CODE_SIGN_ENTITLEMENTS: Winbake/Winbake.entitlements
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: WinbakeHelper
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables   # -> Contents/MacOS/WinbakeHelper
+    postBuildScripts:
+      - name: Embed helper launchd.plist
+        script: |
+          set -euo pipefail
+          DEST="${CODESIGNING_FOLDER_PATH}/Contents/Library/LaunchDaemons"
+          mkdir -p "${DEST}"
+          cp "${SRCROOT}/WinbakeHelper/com.winbake.Winbake.Helper.plist" "${DEST}/"
+        inputFiles:
+          - $(SRCROOT)/WinbakeHelper/com.winbake.Winbake.Helper.plist
+        outputFiles:
+          - $(CODESIGNING_FOLDER_PATH)/Contents/Library/LaunchDaemons/com.winbake.Winbake.Helper.plist
+
+  WinbakeHelper:
+    type: tool
+    platform: macOS
+    sources:
+      - path: WinbakeHelper
+        excludes:
+          - "*.plist"
+          - "*.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.winbake.Winbake.Helper
+        PRODUCT_NAME: WinbakeHelper
+        CODE_SIGN_ENTITLEMENTS: WinbakeHelper/WinbakeHelper.entitlements
+        SKIP_INSTALL: YES
+        INSTALL_PATH: /Contents/MacOS
+
+  WinbakeTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/WinbakeTests
+    dependencies:
+      - target: Winbake
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.winbake.Winbake.Tests
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Winbake.app/Contents/MacOS/Winbake
+        CODE_SIGN_IDENTITY: "-"
+
+schemes:
+  Winbake:
+    build:
+      targets:
+        Winbake: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - WinbakeTests
+    archive:
+      config: Release
+    profile:
+      config: Release
+    analyze:
+      config: Debug

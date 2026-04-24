@@ -7,7 +7,9 @@ USB installer — one of the last things on macOS where your options are "run
 an Electron app that feels wrong" or "memorise a sequence of `diskutil` and
 `dd` incantations from a Reddit thread."
 
-_Screenshot placeholder — add `docs/screenshot.png` once the UI settles._
+<p align="center">
+  <img src="docs/screenshot.png" alt="Winbake — step 1, pick a Windows ISO" width="560" />
+</p>
 
 ## Features
 
@@ -25,8 +27,7 @@ _Screenshot placeholder — add `docs/screenshot.png` once the UI settles._
 - **No in-app Microsoft downloader.** Microsoft's public download flow
   is now a full SPA with no stable public API, so scraping it is a
   maintenance tax. Winbake links out to their download page and you
-  hand the resulting file back. See [ROADMAP.md](ROADMAP.md) for what
-  might change that.
+  hand the resulting file back.
 - No Mac App Store — sandbox forbids raw disk writes and privileged helpers.
 - No Linux / BSD ISO support (Windows only for now).
 - No Legacy BIOS support; UEFI only.
@@ -84,11 +85,14 @@ xcrun notarytool store-credentials "winbake-notary" \
 Then:
 
 ```bash
+brew install create-dmg wimlib      # one-time
+./scripts/fetch-vendor.sh           # populate bundled wimlib-imagex
 DEVELOPMENT_TEAM=ABCD123456 ./scripts/build-release.sh
-./scripts/notarize.sh build/Winbake.dmg
+./scripts/notarize.sh build/Winbake-*.dmg
 ```
 
-Output lands at `build/Winbake.dmg`, signed, notarized, and stapled.
+Output lands at `build/Winbake-X.Y.Z.dmg` (version pulled from
+`project.yml`), signed, notarized, and stapled.
 
 ### Cutting a release via CI
 
@@ -128,10 +132,6 @@ Winbake.app
 
 The service layer is protocol-first:
 
-- `ISOProvider` — two implementations: `LocalFileISOProvider` and
-  `MicrosoftISOProvider`. The MS endpoint logic is confined to
-  `MSDownloader.swift` so when Microsoft shuffles their download page
-  (they do, regularly) it's a single-file patch.
 - `DiskService` — enumerates *removable* disks via DiskArbitration,
   filtering internal/system disks in code. Never surfaces them to the UI.
 - `FlashService` — orchestrates the bake pipeline, reporting progress

@@ -30,7 +30,7 @@ jobs:
       - name: Install tooling
         run: |
           brew update
-          brew install xcodegen
+          brew install xcodegen create-dmg wimlib
 
       - name: Import signing certificate into temporary keychain
         env:
@@ -54,10 +54,23 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: \
             -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
 
+      - name: Vendor wimlib-imagex
+        run: |
+          chmod +x scripts/fetch-vendor.sh
+          ./scripts/fetch-vendor.sh
+
       - name: Build + sign
         run: |
           chmod +x scripts/build-release.sh
           ./scripts/build-release.sh
+
+      - name: Resolve DMG path
+        id: artifact
+        run: |
+          DMG_PATH=$(ls build/Winbake-*.dmg | head -1)
+          DMG_NAME=$(basename "$DMG_PATH")
+          echo "dmg_name=${DMG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "dmg_path=${DMG_PATH}"  >> "$GITHUB_OUTPUT"
 
       - name: Store notarytool credentials
         run: |
@@ -69,16 +82,7 @@ jobs:
       - name: Notarize + staple
         run: |
           chmod +x scripts/notarize.sh
-          NOTARY_PROFILE=winbake-notary ./scripts/notarize.sh build/Winbake.dmg
-
-      - name: Collect artifact name
-        id: artifact
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          DMG_NAME="Winbake-${VERSION}.dmg"
-          mv build/Winbake.dmg "build/${DMG_NAME}"
-          echo "dmg_name=${DMG_NAME}" >> "$GITHUB_OUTPUT"
-          echo "dmg_path=build/${DMG_NAME}" >> "$GITHUB_OUTPUT"
+          NOTARY_PROFILE=winbake-notary ./scripts/notarize.sh "${{ steps.artifact.outputs.dmg_path }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
